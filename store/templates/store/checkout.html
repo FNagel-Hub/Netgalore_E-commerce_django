@@ -1,0 +1,20 @@
+{% extends "core/base.html" %}
+
+{% block title %}
+Checkout
+{% endblock %}
+
+{% block content %}
+    <h1 class="checkout-heading">Checkout</h1>
+
+    <h2 class="text-lg font-semibold mb-4">Total cost: R{{ cart.get_total_price|default:"0.00" }}</h2>
+
+    <form method="post" action='.'>
+        {% csrf_token %}
+
+        {{ form.as_p }}
+
+        <button class="inline-block float-right bg-blue-500 hover:bg-blue-600 text-white py-2 px-4 rounded">Checkout</button>
+
+    </form>
+{% endblock %}

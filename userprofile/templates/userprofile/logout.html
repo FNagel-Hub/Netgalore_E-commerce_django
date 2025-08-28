@@ -1,0 +1,13 @@
+{% extends "core/base.html" %}
+
+
+{% block title %}
+    Log out
+{% endblock %}
+
+{% block content %}
+    <h1 class="text-2xl">Log out</h1>
+{% block content %}
+    <p>You have been logged out successfully.</p>
+    <a href="{% url 'login' %}" class="mt-6 inline-block py-2 px-4 bg-blue-500 text-white hover:bg-blue-700 rounded">Log in again</a>
+{% endblock %}

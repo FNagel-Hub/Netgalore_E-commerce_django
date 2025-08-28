@@ -1,0 +1,110 @@
+from django.contrib.auth.decorators import login_required
+from django.db.models import Q
+from django.shortcuts import render, get_object_or_404, redirect
+
+from .cart import Cart
+from .forms import OrderForm
+from .models import Product, Category, Order, OrderItem
+
+def add_to_cart(request, product_id):
+    cart = Cart(request)
+    cart.add(product_id) 
+
+    return redirect('cart_view')
+
+def change_quantity(request, product_id):
+    action = request.GET.get('action', '')
+
+    if action:
+        quantity = 1
+
+        if action == 'decrement':
+            quantity = -1
+
+        cart = Cart(request)
+        cart.add(product_id, quantity, True)
+
+    return redirect('cart_view')
+    
+
+def remove_from_cart(request, product_id):
+    cart = Cart(request)
+    cart.remove(product_id)
+
+    return redirect('cart_view')
+
+def cart_view(request):
+    cart = Cart(request)
+    return render(request, 'store/cart_view.html', {
+        'cart': cart
+    })
+
+@login_required
+def checkout(request):
+    """
+    View to handle the checkout process.
+    This is a placeholder view; you can implement your checkout logic here.
+    """
+    cart = Cart(request)
+    if request.method == 'POST':
+        form = OrderForm(request.POST)
+
+        if form.is_valid():
+            total_price = 0
+
+            for item in cart:
+                product = item['product']
+                total_price += product.price * item['quantity']
+
+
+
+            order = form.save(commit=False)
+            order.created_by = request.user
+            order.paid_amount = total_price
+            order.save()
+
+            for item in cart:
+                product = item['product']
+                quantity = int(item['quantity'])
+                price = product.price * quantity
+
+                item = OrderItem.objects.create(
+                    order=order,
+                    product=product,
+                    quantity=quantity,
+                    price=price
+                )
+
+            cart.clear()  # Clear the cart after successful order creation
+            return redirect('myaccount')
+    else:
+        # If the form is not valid, we still want to show the cart and the form
+            form = OrderForm()
+    return render(request, 'store/checkout.html', {
+        'cart': cart,
+        'form': form
+    })
+
+def search(request):
+    query = request.GET.get('q', '')
+    products = Product.objects.filter(
+        status=Product.ACTIVE,
+    ).filter(Q(title__icontains=query) | Q(description__icontains=query))
+    return render(request, 'store/search.html', {
+        'query': query,
+        'products': products,
+    })
+
+def category_detail(request, slug):
+    category = get_object_or_404(Category, slug=slug)
+    products = category.products.filter(status=Product.ACTIVE)  # Fetching all products in the category
+    return render(request, 'store/category_detail.html', {
+        'category': category,
+        'products': products
+    })
+
+def product_detail(request, category_slug, slug):
+    product = get_object_or_404(Product, slug=slug, status=Product.ACTIVE)
+    return render(request, 'store/product_detail.html', {
+        'product': product
+    })
